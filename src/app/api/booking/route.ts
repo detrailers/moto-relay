@@ -5,7 +5,7 @@ import { Resend } from "resend";
 import { BOOKING_FIELD_MAX_LENGTH, BOOKING_NOTES_MAX_LENGTH, validateBooking, type BookingFormData } from "@/lib/booking-validation";
 
 const FIELDS = Object.keys({
-  quoteNumber:1,totalPrice:1,depositAmount:1,pickupDate:1,customerName:1,customerEmail:1,customerPhone:1,pickupLocationType:1,pickupContact:1,pickupAddress:1,pickupCity:1,pickupState:1,pickupZip:1,pickupPhone:1,pickupAlternatePhone:1,deliveryLocationType:1,deliveryContact:1,deliveryAddress:1,deliveryCity:1,deliveryState:1,deliveryZip:1,deliveryPhone:1,deliveryAlternatePhone:1,vehicleOne:1,vehicleOneColor:1,vehicleTwo:1,vehicleTwoColor:1,transportType:1,runs:1,rolls:1,notes:1,referralSource:1,signature:1,accepted:1,
+  totalPrice:1,depositAmount:1,pickupDate:1,customerName:1,customerEmail:1,customerPhone:1,pickupLocationType:1,pickupContact:1,pickupAddress:1,pickupCity:1,pickupState:1,pickupZip:1,pickupPhone:1,pickupAlternatePhone:1,deliveryLocationType:1,deliveryContact:1,deliveryAddress:1,deliveryCity:1,deliveryState:1,deliveryZip:1,deliveryPhone:1,deliveryAlternatePhone:1,vehicleOne:1,vehicleOneColor:1,vehicleTwo:1,vehicleTwoColor:1,transportType:1,runs:1,rolls:1,notes:1,referralSource:1,signature:1,accepted:1,
 }) as (keyof BookingFormData)[];
 
 export async function POST(request: Request) {
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
   const resend=new Resend(apiKey);
   const idempotencyKey=`booking/${createHash("sha256").update(raw).digest("hex")}`;
   const {error}=await resend.emails.send(
-    {from:"Moto Relay Bookings <quotes@send.motorelaytransport.com>",to:recipient,replyTo:data.customerEmail,subject:`Shipment booking — ${data.quoteNumber} — ${data.vehicleOne}`,text:lines.join("\n")},
+    {from:"Moto Relay Bookings <quotes@send.motorelaytransport.com>",to:recipient,replyTo:data.customerEmail,subject:`Shipment booking — ${data.customerName} — ${data.vehicleOne}`,text:lines.join("\n")},
     {idempotencyKey},
   );
   if(error) return NextResponse.json({ok:false},{status:502});
