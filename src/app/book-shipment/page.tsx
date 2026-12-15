@@ -13,7 +13,6 @@ function one(value: string | string[] | undefined) {
 
 export default async function Page({ searchParams }: PageProps<"/book-shipment">) {
   const query = await searchParams;
-  const quoteNumber = one(query.quote);
   const totalPrice = one(query.total).replace(/[^0-9.]/g, "");
   const depositAmount = one(query.deposit).replace(/[^0-9.]/g, "");
   const pickupDate = one(query.pickup);
@@ -22,7 +21,6 @@ export default async function Page({ searchParams }: PageProps<"/book-shipment">
   const prepared = Boolean(Number.isFinite(total) && Number.isFinite(deposit) && total > 0 && deposit > 0 && deposit <= total);
   const transportType = ["Open", "Enclosed"].includes(one(query.transport)) ? one(query.transport) : "";
   const initialValues = {
-    ...(quoteNumber ? { quoteNumber } : {}),
     ...(Number.isFinite(total) && total > 0 ? { totalPrice } : {}),
     ...([195, 245, 295].includes(deposit) ? { depositAmount } : {}),
     ...(pickupDate ? { pickupDate } : {}),

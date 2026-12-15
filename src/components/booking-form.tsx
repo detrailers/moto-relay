@@ -9,7 +9,7 @@ import { getPaymentLink } from "@/lib/payment-links";
 import { site } from "@/lib/site";
 
 const empty: BookingFormData = {
-  quoteNumber: "", totalPrice: "", depositAmount: "245", pickupDate: "", customerName: "", customerEmail: "", customerPhone: "",
+  totalPrice: "", depositAmount: "245", pickupDate: "", customerName: "", customerEmail: "", customerPhone: "",
   pickupLocationType: "", pickupContact: "", pickupAddress: "", pickupCity: "", pickupState: "", pickupZip: "", pickupPhone: "", pickupAlternatePhone: "",
   deliveryLocationType: "", deliveryContact: "", deliveryAddress: "", deliveryCity: "", deliveryState: "", deliveryZip: "", deliveryPhone: "", deliveryAlternatePhone: "",
   vehicleOne: "", vehicleOneColor: "", vehicleTwo: "", vehicleTwoColor: "", transportType: "", runs: "", rolls: "", notes: "", referralSource: "", signature: "", accepted: "",
@@ -131,9 +131,9 @@ function ContactSection({title,prefix,data,errors,update}:{title:string;prefix:"
   const f=(suffix:string)=>`${prefix}${suffix}` as keyof BookingFormData;
   const locationField = `${prefix}LocationType` as const;
   return <Section title={title}><Grid>
-    <Field label={`${prefix === "pickup" ? "Pickup" : "Delivery"} location type (required)`} error={errors[locationField]}>
+    <Field label={`${prefix === "pickup" ? "Pickup" : "Delivery"} facility type (required)`} error={errors[locationField]}>
       <select name={locationField} required aria-invalid={Boolean(errors[locationField])} aria-describedby={errors[locationField] ? `${locationField}-error` : undefined} className={inputClass} value={data[locationField]} onChange={(e)=>update(locationField,e.target.value)}>
-        <option value="" disabled>Select location type</option>
+        <option value="" disabled>Residential, commercial or auction?</option>
         {LOCATION_TYPES[prefix].map((type)=><option key={type} value={type}>{type}</option>)}
       </select>
       {errors[locationField] && <span id={`${locationField}-error`} className="sr-only">{errors[locationField]}</span>}

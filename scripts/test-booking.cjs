@@ -29,17 +29,17 @@ const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const { BookingForm } = require('../src/components/booking-form.tsx');
 const valid = {
-  quoteNumber: 'TEST-ONLY', totalPrice: '900', depositAmount: '245', pickupDate: '2026-11-05',
+  totalPrice: '900', depositAmount: '245', pickupDate: '2026-11-05',
   customerName: 'Test Customer', customerEmail: 'test@example.invalid', customerPhone: '555-0100',
   pickupLocationType: 'Auction', pickupContact: 'Test pickup', pickupAddress: '1 Test Street', pickupCity: 'Test City', pickupState: 'CA', pickupZip: '90001', pickupPhone: '555-0101', pickupAlternatePhone: '',
-  deliveryLocationType: 'Business', deliveryContact: 'Test delivery', deliveryAddress: '2 Test Street', deliveryCity: 'Test City', deliveryState: 'TX', deliveryZip: '75001', deliveryPhone: '555-0102', deliveryAlternatePhone: '',
+  deliveryLocationType: 'Commercial', deliveryContact: 'Test delivery', deliveryAddress: '2 Test Street', deliveryCity: 'Test City', deliveryState: 'TX', deliveryZip: '75001', deliveryPhone: '555-0102', deliveryAlternatePhone: '',
   vehicleOne: '2020 Test Motorcycle', vehicleOneColor: 'Blue', vehicleTwo: '', vehicleTwoColor: '', transportType: 'Enclosed', runs: 'Yes', rolls: 'Yes', notes: '', referralSource: '', signature: 'Test Customer', accepted: 'yes',
 };
 process.env.RESEND_API_KEY = 'test-only-mocked';
 process.env.QUOTE_RECIPIENT_EMAIL = 'test@example.invalid';
 const post = (body) => POST(new Request('http://localhost/api/booking', { method: 'POST', body: JSON.stringify(body) }));
 
-test('all 12 endpoint combinations survive API validation and persisted notification/dispatch record', async () => {
+test('all 9 endpoint combinations survive API validation and persisted notification/dispatch record', async () => {
   for (const pickup of PICKUP_LOCATION_TYPES) for (const delivery of DELIVERY_LOCATION_TYPES) {
     const booking = { ...valid, pickupLocationType: pickup, deliveryLocationType: delivery };
     assert.deepEqual(validateBooking(booking), {});
@@ -50,8 +50,9 @@ test('all 12 endpoint combinations survive API validation and persisted notifica
     const saved = messages.at(-1);
     assert.ok(saved.text.includes(`Pickup location type: ${pickup}`));
     assert.ok(saved.text.includes(`Delivery location type: ${delivery}`));
-    assert.ok(saved.text.includes(`Pickup location type → ${pickup}`));
-    assert.ok(saved.text.includes(`Delivery location type → ${delivery}`));
+    const central = { Residential: 'Residence', Commercial: 'Commercial business', Auction: 'Auction' };
+    assert.ok(saved.text.includes(`Pickup location type → ${central[pickup]}`));
+    assert.ok(saved.text.includes(`Delivery location type → ${central[delivery]}`));
     assert.ok(saved.text.includes('Remaining balance: $655.00'));
     assert.ok(saved.text.includes(`Requested pickup: ${valid.pickupDate}`));
     assert.ok(saved.text.includes(`Booking requested pickup / ready date → ${valid.pickupDate}`));
@@ -60,10 +61,10 @@ test('all 12 endpoint combinations survive API validation and persisted notifica
   }
 });
 
-test('missing, empty, invalid, superseded and non-string types fail before send; Auction never accepted for delivery', async () => {
+test('missing, empty, invalid, superseded and non-string types fail before send', async () => {
   const before = messages.length;
   for (const field of ['pickupLocationType', 'deliveryLocationType']) {
-    for (const value of [undefined, '', ' ', 'Commercial Business', 'residence', 'Other', null, 1, {}, 'x'.repeat(181), ...(field === 'deliveryLocationType' ? ['Auction'] : [])]) {
+    for (const value of [undefined, '', ' ', 'Commercial Business', 'residential', 'Residence', 'Business', 'Dealership', 'Other', null, 1, {}, 'x'.repeat(181)]) {
       const booking = { ...valid, [field]: value };
       assert.ok(validateBooking(booking)[field]);
       assert.equal((await post(booking)).status, 400);
@@ -79,27 +80,28 @@ test('historical records without either type stay unknown; unsupported values st
     const text = bookingNotificationLines(historical).join('\n');
     const label = field === 'pickupLocationType' ? 'Pickup' : 'Delivery';
     assert.ok(text.includes(`${label} location type: Not provided — confirm with customer before dispatch`));
-    assert.ok(!text.includes(`${label} location type: Residence`));
+    assert.ok(!text.includes(`${label} location type: Residential`));
   }
   const old = { ...valid };
   delete old.pickupLocationType; delete old.deliveryLocationType;
   assert.equal(bookingNotificationLines(old).filter(line => line.includes('Not provided — confirm')).length, 4);
-  assert.ok(bookingNotificationLines({ ...valid, deliveryLocationType: 'Auction' }).join('\n').includes('Unrecognized (Auction)'));
+  assert.ok(bookingNotificationLines({ ...valid, deliveryLocationType: 'Other' }).join('\n').includes('Unrecognized (Other)'));
+  assert.ok(bookingNotificationLines({ ...valid, deliveryLocationType: 'Business' }).join('\n').includes('Business (older form choice)'));
+  assert.ok(!bookingNotificationLines({ ...valid, quoteNumber: 'X-1' }).join('\n').includes('X-1'));
 });
 
-test('rendered booking form has required blank selections, four pickup choices and three delivery choices', () => {
+test('rendered booking form has required blank selections and Residential/Commercial/Auction for both ends', () => {
   const html = renderToStaticMarkup(React.createElement(BookingForm));
   for (const [field, choices] of [['pickupLocationType', PICKUP_LOCATION_TYPES], ['deliveryLocationType', DELIVERY_LOCATION_TYPES]]) {
     const select = html.match(new RegExp(`<select[^>]*name="${field}"[^>]*>[\\s\\S]*?</select>`))[0];
     assert.match(select, /required=""/);
-    assert.match(select, /<option value="" disabled="" selected="">Select location type<\/option>/);
+    assert.match(select, /<option value="" disabled="" selected="">Residential, commercial or auction\?<\/option>/);
     assert.equal((select.match(/<option /g) || []).length, choices.length + 1);
     for (const choice of choices) assert.ok(select.includes(`value="${choice}"`));
-    if (field === 'deliveryLocationType') assert.ok(!select.includes('Auction'));
   }
   const prepared = renderToStaticMarkup(React.createElement(BookingForm, { prepared: true, initialValues: valid }));
   assert.match(prepared, /value="Auction" selected=""/);
-  assert.match(prepared, /value="Business" selected=""/);
+  assert.match(prepared, /value="Commercial" selected=""/);
   assert.match(prepared, /readOnly=""/);
   assert.ok(html.includes('eProcessing Network'));
 });

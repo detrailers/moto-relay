@@ -18,29 +18,23 @@ No storage migration or historical backfill is performed.
 
 ## Mapping checklist
 
-| Booking field | Customer choice | Central field to verify | Required category |
+| Booking field | Customer choice | Central field to verify | Central category |
 | --- | --- | --- | --- |
-| `pickupLocationType` | Residence | Pickup location type | Residence, if offered exactly |
-| `pickupLocationType` | Dealership | Pickup location type | Dealership, if offered exactly |
-| `pickupLocationType` | Business | Pickup location type | Business, if offered exactly |
-| `pickupLocationType` | Auction | Pickup location type | Auction, if offered exactly |
-| `deliveryLocationType` | Residence | Delivery location type | Residence, if offered exactly |
-| `deliveryLocationType` | Dealership | Delivery location type | Dealership, if offered exactly |
-| `deliveryLocationType` | Business | Delivery location type | Business, if offered exactly |
+| `pickupLocationType` / `deliveryLocationType` | Residential | Location type | Residence |
+| `pickupLocationType` / `deliveryLocationType` | Commercial | Location type | Commercial business |
+| `pickupLocationType` / `deliveryLocationType` | Auction | Location type | Auction |
 | `pickupDate` | Latest customer-confirmed booking date | Ready / available date | Same calendar date |
 
-Central's current category menu was **not verified** during implementation;
-no Central Dispatch tab was open in the available Chrome session. These rows
-are requested mappings, not a claim that Central offers these labels. If
-Central uses another category (for example “Commercial Business” instead of
-“Business”), record the exact available labels and report the mismatch for
-resolution. Do not silently substitute a category or infer it from an address.
-Delivery never offers Auction, and the API rejects it even if forged.
+Central's menu was checked on 2026-12-14 and offers Residence, Commercial
+business and Auction (among others). The booking email's Central Dispatch
+checklist prints the Central label directly. Bookings made on the older form
+(Residence, Dealership, Business) are shown as "(older form choice)"; confirm
+the Central category before posting. Moto Relay does not use order numbers; none is asked for or shown.
 
 ## Before posting an authorized load
 
 1. Read the latest booking record and customer-confirmed updates; identify the
-   quote/order and timestamp. Do not rely on an older quote, form link, or listing.
+   customer and timestamp. Do not rely on an older quote, form link, or listing.
 2. Verify both saved location types against that record. For old records with
    either field absent/blank, contact the customer through the authorized workflow
    and record the answer before proceeding. Never assume Residence. Unsupported
@@ -58,7 +52,7 @@ only the still-open edit form or a success toast as evidence. Read both persiste
 location types and the ready date back from that saved record. Compare them to
 the latest booking. Record:
 
-- Booking quote/order and source timestamp/version.
+- Booking customer and source timestamp/version.
 - Central listing ID and URL.
 - Expected and saved pickup type, delivery type, and ready date.
 - Verification time and verifier; pass/fail and any mismatched labels.
