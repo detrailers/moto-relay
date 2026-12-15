@@ -1,6 +1,14 @@
-export const PICKUP_LOCATION_TYPES = ["Residence", "Dealership", "Business", "Auction"] as const;
-export const DELIVERY_LOCATION_TYPES = ["Residence", "Dealership", "Business"] as const;
+// Customer-facing facility choices (same for pickup and delivery).
+export const FACILITY_TYPES = ["Residential", "Commercial", "Auction"] as const;
+export const PICKUP_LOCATION_TYPES = FACILITY_TYPES;
+export const DELIVERY_LOCATION_TYPES = FACILITY_TYPES;
 export const LOCATION_TYPES = { pickup: PICKUP_LOCATION_TYPES, delivery: DELIVERY_LOCATION_TYPES };
+// Central Dispatch's matching location-type label for each choice.
+export const CENTRAL_LOCATION_TYPE: Record<(typeof FACILITY_TYPES)[number], string> = {
+  Residential: "Residence",
+  Commercial: "Commercial business",
+  Auction: "Auction",
+};
 export type LocationEndpoint = keyof typeof LOCATION_TYPES;
 
 export function isLocationType(value: unknown, endpoint: LocationEndpoint): boolean {
@@ -10,6 +18,8 @@ export function isLocationType(value: unknown, endpoint: LocationEndpoint): bool
 // Historical bookings must remain unknown until confirmed with the customer.
 export function locationTypeLabel(value: unknown, endpoint: LocationEndpoint): string {
   if (isLocationType(value, endpoint)) return value as string;
+  // Bookings submitted before the Residential/Commercial/Auction change.
+  if (typeof value === "string" && ["Residence", "Dealership", "Business"].includes(value)) return `${value} (older form choice)`;
   return typeof value === "string" && value.trim()
     ? `Unrecognized (${value}) — confirm with customer before dispatch`
     : "Not provided — confirm with customer before dispatch";
@@ -21,7 +31,6 @@ const MONEY_PATTERN = /^\d+(?:\.\d{1,2})?$/;
 const SUPPORTED_DEPOSITS = new Set([195, 245, 295]);
 
 export type BookingFormData = {
-  quoteNumber: string;
   totalPrice: string;
   depositAmount: string;
   pickupDate: string;
@@ -93,4 +102,9 @@ export function validateBooking(data: BookingFormData): BookingErrors {
     if (!isLocationType(data[field], endpoint)) errors[field] = `Choose ${LOCATION_TYPES[endpoint].join(", ")}`;
   }
   return errors;
+}
+
+export function centralLocationTypeLabel(value: unknown, endpoint: LocationEndpoint): string {
+  if (isLocationType(value, endpoint)) return CENTRAL_LOCATION_TYPE[value as (typeof FACILITY_TYPES)[number]];
+  return locationTypeLabel(value, endpoint);
 }
